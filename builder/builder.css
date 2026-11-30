@@ -554,18 +554,31 @@ body.entering .stage-bar, body.entering .browser, body.entering .panel { opacity
 .how .code > span { padding: 5px 24px 5px 0; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 .code .btn { height: 30px; padding: 0 10px; font: 12px var(--font); border-radius: 7px; background: var(--hi); color: var(--fg); }
 
-/* a coffee, if it helped: lit by the glow, the one bright button on the last page */
+/* a coffee, if it helped: under the page they just made, the one bright button on the last page */
 .tip {
-  position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end;
-  padding: 120px 24px 24px;
-  background: linear-gradient(to top, rgba(29, 27, 25, .94), rgba(29, 27, 25, .86) 45%, rgba(29, 27, 25, 0) 92%);
+  position: relative; flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between;
+  padding: 24px;
+  background: linear-gradient(to top, rgba(29, 27, 25, .96), rgba(29, 27, 25, .9) 38%, rgba(29, 27, 25, .1) 92%);
 }
-.cup {
-  width: 64px; height: 64px; flex: none; border-radius: 16px; display: grid; place-items: center; color: var(--fg);
-  background: rgba(29, 27, 25, .5); border: 1px solid rgba(255, 255, 255, .12);
-  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+.cup { display: inline-flex; flex: none; margin-left: -8px; }
+.btn .cup svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+
+/* their new tab, in a window that floats over its own glow */
+.peek { --rx: 0deg; --ry: 0deg; margin: 0 auto 24px; width: min(380px, 100%); perspective: 900px; animation: peekDrift 9s ease-in-out infinite alternate; }
+.sheet .peek .card {
+  height: 230px; min-height: 0; border-radius: 12px;
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .08);
+  transform: rotateX(calc(3deg + var(--rx))) rotateY(var(--ry)); transition: transform 1.2s var(--out);
 }
-.cup svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.peek-page { position: relative; height: 100%; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.sheet .peek .greet { max-width: 100%; font-size: 20px; overflow: hidden; text-overflow: ellipsis; }
+.peek .mini-search { width: min(280px, 92%); height: 32px; }
+.peek .mini-search > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.peek .mini-links { max-height: 15px; overflow: hidden; }
+.peek .mini-links:empty { display: none; }
+.ex.thanks #exCard > .card-stage > canvas { filter: blur(18px) brightness(.7); transform: scale(1.12); }
+@media (max-width: 899px) { .tip { padding-top: 52px; } }   /* room for the close button */
+@keyframes peekDrift { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
 .cup .steam { opacity: 0; animation: steam 3.2s var(--out) infinite; }
 .cup .s2 { animation-delay: 1.1s; }
 @keyframes steam {
@@ -573,9 +586,9 @@ body.entering .stage-bar, body.entering .browser, body.entering .panel { opacity
   30% { opacity: .9; }
   100% { opacity: 0; transform: translateY(-4px); }
 }
-.sheet .tip h2 { margin-top: 20px; font-size: 32px; overflow-wrap: anywhere; }
+.sheet .tip h2 { font-size: 30px; overflow-wrap: anywhere; }
 .tip h2:focus-visible { outline: none; }
-.tip p { margin-top: 8px; max-width: 42ch; font-size: 15px; color: var(--soft); text-wrap: pretty; }
+.tip p { margin-top: 8px; max-width: 46ch; font-size: 15px; color: var(--soft); text-wrap: pretty; }
 .tip-btn, .tip-btn:hover {
   width: 100%; height: 56px; margin-top: 20px; border-radius: 12px; overflow: hidden; isolation: isolate;
   background: var(--fg); color: #1d1b19; font-size: 17px; font-weight: 500; text-decoration: none;
@@ -588,8 +601,8 @@ body.entering .stage-bar, body.entering .browser, body.entering .panel { opacity
   transform: translateX(-130%); transition: transform 1s var(--out);
 }
 .tip-btn:hover::after { transform: translateX(130%); }
-.tip-btn svg { transition: transform .5s var(--spring); }
-.tip-btn:hover svg { transform: translate(2px, -2px); }
+.tip-btn .cup { transition: transform .5s var(--spring); }
+.tip-btn:hover .cup { transform: rotate(-6deg) scale(1.08); }
 
 /* toast */
 .toast {
@@ -644,8 +657,8 @@ body.entering .stage-bar, body.entering .browser, body.entering .panel { opacity
 .how-note { margin: 14px 0 20px; }
 .how-note + .share { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .ex:not(.thanks) :is(.tip, .ex-side), .ex.thanks :is(.ex-ready, .card-content) { display: none; }
-.ex.thanks .card { height: auto; min-height: 100%; }
-.ex.thanks .card-stage { display: flex; flex-direction: column; }
+.ex.thanks #exCard { height: auto; min-height: 100%; }
+.ex.thanks #exCard > .card-stage { display: flex; flex-direction: column; }
 @media (min-width: 900px) {
   .sheet .modal.ex.thanks { width: min(980px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ex.thanks .ex-main { display: grid; min-height: 440px; }

@@ -793,7 +793,7 @@ function applyLook(j) {
 }
 
 /* ── the download sheet ── */
-let exGlow, exGreeter, lastFocus;
+let exGlow, exGreeter, peekGlow, peekGreeter, peekTimer, lastFocus;
 const sheet = $("#sheet"), ex = $("#ex");
 const HOW = {
   mac: [
@@ -831,6 +831,31 @@ function openSheet() {
   ex.scrollTop = 0;
   setTimeout(() => $("#download").focus({ preventScroll: true }), 80);
 }
+// a little window of the page they just made: it drifts, leans with the cursor, and runs through their shortcuts
+function showPeek() {
+  const peek = $("#peek"), hint = $("#peekSearch");
+  if (!peekGlow) { peekGlow = new Glow(peek); peekGreeter = new Greeter($("#peekGreet")); }
+  peek.classList.toggle("plain", !S.toolbar);
+  peekGlow.set(S.glow.normal, true); peekGlow.energy = still ? 1 : 0; peekGlow.kick(1.2);
+  peekGreeter.key = null; peekGreeter.show(dayPart(false), S.name.trim(), false);
+  $("#peekToks").innerHTML = S.shortcuts.slice(0, 3).map(s => `<span class="mtok">${esc(s.key)}</span>`).join("");
+  $("#peekLinks").innerHTML = S.links.slice(0, 5).map(l => `<span>${esc(l.name)}</span>`).join("");
+  clearInterval(peekTimer);
+  const says = ["Search", ...S.shortcuts.slice(0, 5).map(s => "Search " + s.name)];
+  let n = 0;
+  hint.textContent = says[0];
+  if (says.length > 1 && !still) peekTimer = setInterval(() => {
+    anim(hint, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 180, easing: IN }).finished.then(() => {
+      hint.textContent = says[n = (n + 1) % says.length];
+      anim(hint, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: OUT });
+    }, () => {});
+  }, 2200);
+}
+addEventListener("pointermove", () => {
+  if (still || !ex.classList.contains("thanks")) return;
+  const p = $(".peek", ex);
+  p.style.setProperty("--ry", pointer.x * 5 + "deg"); p.style.setProperty("--rx", pointer.y * -4 + "deg");
+}, { passive: true });
 // the last page: the glow grows into a thank-you with the coffee, beside the install steps
 async function showThanks(downloaded) {
   if (ex.classList.contains("thanks")) return;
@@ -843,7 +868,7 @@ async function showThanks(downloaded) {
   out.cancel();
   if (!sheet.classList.contains("open") || ex.classList.contains("thanks")) return;
   ex.classList.add("thanks"); ex.setAttribute("aria-labelledby", "tipTitle");
-  renderHow();
+  renderHow(); showPeek();
   ex.scrollTop = 0;
   const w1 = ex.offsetWidth, h1 = ex.offsetHeight;
   anim(ex, [{ width: w0 + "px", height: h0 + "px" }, { width: w1 + "px", height: h1 + "px" }], { id: "ex", duration: 760, easing: OUT });
@@ -861,6 +886,7 @@ function download() {
 }
 function closeSheet() {
   sheet.classList.remove("open"); sheet.setAttribute("aria-hidden", "true");
+  clearInterval(peekTimer);
   lastFocus?.focus?.({ preventScroll: true });
 }
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });

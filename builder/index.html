@@ -239,18 +239,40 @@
           <div class="grain" aria-hidden="true"></div>
           <div class="card-content"><div class="greet" id="exGreet"></div></div>
           <div class="tip" id="tip">
-            <span class="cup" aria-hidden="true">
-              <svg viewBox="0 0 32 32">
-                <path class="steam s1" d="M12 9c-1.5-1.6 1.5-3 0-4.6"/>
-                <path class="steam s2" d="M16.5 9c-1.5-1.6 1.5-3 0-4.6"/>
-                <path d="M7.5 13h15v6.5a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6z"/>
-                <path d="M22.5 15h1.5a3 3 0 0 1 0 6h-1.9"/>
-              </svg>
-            </span>
+            <div class="peek" aria-hidden="true">
+              <div class="card with-chrome" id="peek">
+                <div class="card-chrome">
+                  <div class="cc-tabs"><i></i><i></i><i></i><span class="cc-tab"><span class="orb"></span>New Tab</span></div>
+                  <div class="cc-nav">
+                    <span class="cc-btns"><svg viewBox="0 0 14 14"><path d="M9 2.5L4.5 7 9 11.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 14 14" style="opacity:.4"><path d="M5 2.5L9.5 7 5 11.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 14 14"><path d="M11.5 7a4.5 4.5 0 1 1-1.3-3.2M11.5 2v2.5H9" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="cc-url"><span class="cc-engine"><b>G</b><svg viewBox="0 0 8 8"><path d="M1.5 3l2.5 2.5L6.5 3" stroke="currentColor" fill="none" stroke-width="1.2"/></svg></span><span>Search or enter address</span></span>
+                  </div>
+                </div>
+                <div class="card-stage">
+                  <div class="mesh"><i></i><i></i><i></i></div>
+                  <canvas></canvas>
+                  <div class="vig"></div>
+                  <div class="grain"></div>
+                  <div class="peek-page">
+                    <div class="greet" id="peekGreet"></div>
+                    <div class="mini-search"><span id="peekSearch">Search</span><span class="toks" id="peekToks"></span></div>
+                    <div class="mini-links" id="peekLinks"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
             <h2 id="tipTitle" tabindex="-1"></h2>
             <p id="tipText">newtab is free, and it'll stay that way. If it makes your browser a little calmer, you can buy me a coffee.</p>
-            <a class="btn tip-btn" id="tipLink" target="_blank" rel="noopener">Buy me a coffee
-              <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 9.5l5-5M5.5 4.5h4v4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <a class="btn tip-btn" id="tipLink" target="_blank" rel="noopener">
+              <span class="cup" aria-hidden="true">
+                <svg viewBox="0 0 32 32">
+                  <path class="steam s1" d="M12 9c-1.5-1.6 1.5-3 0-4.6"/>
+                  <path class="steam s2" d="M16.5 9c-1.5-1.6 1.5-3 0-4.6"/>
+                  <path d="M7.5 13h15v6.5a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6z"/>
+                  <path d="M22.5 15h1.5a3 3 0 0 1 0 6h-1.9"/>
+                </svg>
+              </span>
+              Buy me a coffee
             </a>
           </div>
         </div>
