@@ -1,0 +1,2 @@
+# the Mac installer has to keep Unix line endings, even when cloned on Windows
+*.sh text eol=lf

@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 The installer:
 1. adds `autoconfig.js` / `autoconfig.cfg` to Firefox's install folder, pointing the new tab page and homepage at `index.html` in your clone, and giving the page focus (instead of the address bar) when a tab opens;
-2. puts `userChrome.css` in your profile's `chrome/` folder (linked on macOS, copied on Windows);
+2. puts `userChrome.css` in your profile's `chrome/` folder (linked on macOS, copied on Windows), keeping a copy of any you already had as `userChrome.before-newtab.css`;
 3. adds the prefs from `firefox/user.js` to your profile.
 
 ## Updating
@@ -65,7 +65,7 @@ Use the builder, or edit the `NEWTAB` settings block at the top of `index.html` 
 - `links` — the sites under the search bar
 - Toolbar colours: `--sam-base` and friends at the top of `userChrome.css`; alignment: `--sam-align` and `--sam-fs-pad`
 
-If you change `index.html`, anything in `firefox/` or the installers, run `python3 builder/bundle.py` so the builder picks it up.: `--sam-align` and `--sam-fs-pad` at the top of `userChrome.css`
+If you change `index.html`, anything in `firefox/` or the installers, run `python3 builder/bundle.py` so the builder picks it up.
 
 ## Showcase video
 

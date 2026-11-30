@@ -9,9 +9,29 @@ $Url   = ([System.Uri](Join-Path $Repo "index.html")).AbsoluteUri
 $FF    = "$env:ProgramFiles\Mozilla Firefox"
 if (-not (Test-Path $FF)) { $FF = "${env:ProgramFiles(x86)}\Mozilla Firefox" }
 if (-not (Test-Path $FF)) { throw "Firefox install folder not found." }
-$Prof  = Get-ChildItem "$env:APPDATA\Mozilla\Firefox\Profiles" -Directory |
-         Where-Object Name -like "*.default-release" | Select-Object -First 1
-if (-not $Prof) { throw "No *.default-release Firefox profile found - open Firefox once, then re-run." }
+# the profile Firefox actually opens: the Default= line under [Install...] in profiles.ini
+# (folder names alone can't be trusted - old profiles linger, and new ones get suffixes like default-release-1790...)
+$FFData = "$env:APPDATA\Mozilla\Firefox"
+$Found = @()
+if (Test-Path "$FFData\profiles.ini") {
+  $section = ""
+  foreach ($l in Get-Content "$FFData\profiles.ini" -Encoding UTF8) {
+    if ($l -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+    if ($section -like "Install*" -and $l -match '^Default=(.+)$') {
+      $p = $Matches[1] -replace '/', '\'
+      if (-not [System.IO.Path]::IsPathRooted($p)) { $p = Join-Path $FFData $p }
+      if (Test-Path -LiteralPath $p) { $Found += Get-Item -LiteralPath $p }
+    }
+  }
+}
+# with Developer Edition or Nightly installed too, prefer the ordinary release profile
+$Prof = $Found | Where-Object Name -like "*default-release*" | Select-Object -First 1
+if (-not $Prof) { $Prof = $Found | Select-Object -First 1 }
+if (-not $Prof) {
+  $Prof = Get-ChildItem "$FFData\Profiles" -Directory -ErrorAction SilentlyContinue | Where-Object Name -like "*.default-release*" |
+          Sort-Object LastWriteTime -Descending | Select-Object -First 1
+}
+if (-not $Prof) { throw "No Firefox profile found - open Firefox once, then re-run." }
 
 Write-Host "New tab page: $Url"
 Write-Host "Profile:      $($Prof.FullName)"
@@ -25,7 +45,12 @@ $cfg = (Get-Content "$Repo\firefox\autoconfig.cfg" -Raw).Replace("__NEWTAB_URL__
 # 2. toolbar styling (skipped if you left it out in the builder)
 if (Test-Path "$Repo\firefox\userChrome.css") {
   New-Item -ItemType Directory -Force "$($Prof.FullName)\chrome" | Out-Null
-  Copy-Item "$Repo\firefox\userChrome.css" "$($Prof.FullName)\chrome\userChrome.css" -Force
+  $Chrome = "$($Prof.FullName)\chrome\userChrome.css"
+  # keep a copy of any userChrome.css of your own
+  if ((Test-Path $Chrome) -and -not (Select-String -Path $Chrome -SimpleMatch "Firefox toolbar restyle" -Quiet)) {
+    Copy-Item $Chrome "$($Prof.FullName)\chrome\userChrome.before-newtab.css"
+  }
+  Copy-Item "$Repo\firefox\userChrome.css" $Chrome -Force
 }
 
 # 3. preferences (only adds lines that aren't there yet)

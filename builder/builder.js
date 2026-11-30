@@ -681,6 +681,7 @@ function pageHTML(preview) {
     + "   icon: a built-in icon name (gh yt m d w map), a data:image/png URL, or leave it out for a letter. */\n"
     + `const NEWTAB = ${json};\n/* newtab-config:end */`;
   let html = T["index.html"].replace(/\/\* newtab-config:start[\s\S]*?\/\* newtab-config:end \*\//, () => block);
+  html = html.replace(/\/\* site:start[\s\S]*?\/\* site:end \*\/\n*/, "");
   if (preview) html = html
     .replace("<head>", `<head>\n<script>window.NEWTAB_PREVIEW = true; window.NEWTAB_PREVIEW_PRIVATE = ${ui.preview === "private"};</script>`)
     .replace(" autofocus", "");
@@ -698,10 +699,11 @@ Install on a Mac
   3. Open Firefox and press Cmd+T.
 
 Install on Windows
-  1. Move this newtab folder (the one with install.ps1 inside) into your
-     Documents folder. Firefox loads your page from here, so leave it in place.
-  2. Close Firefox. Right-click the Start button, choose Terminal (Admin) and run:
-       cd $HOME\\Documents\\newtab; powershell -ExecutionPolicy Bypass -File .\\install.ps1
+  1. Move this newtab folder into your Documents folder.
+     Firefox loads your page from here, so leave it in place.
+  2. Close Firefox. Right-click the Start button, choose Terminal (Admin) or
+     PowerShell (Admin) and run this, all on one line:
+       cd "$([Environment]::GetFolderPath('MyDocuments'))\\newtab"; if (Test-Path newtab) { cd newtab }; powershell -ExecutionPolicy Bypass -File .\\install.ps1
   3. Open Firefox and press Ctrl+T.
 
 Change it later: edit the settings block at the top of index.html.
@@ -792,44 +794,70 @@ function applyLook(j) {
 
 /* ── the download sheet ── */
 let exGlow, exGreeter, lastFocus;
-const sheet = $("#sheet");
+const sheet = $("#sheet"), ex = $("#ex");
 const HOW = {
   mac: [
-    "<b>Unzip it</b> and move the <b>newtab</b> folder into your <b>Documents</b> folder. Firefox loads your page from there, so leave it in place.",
+    "<b>Unzip it</b> and move the <b>newtab</b> folder into <b>Documents</b>. Firefox loads your page from there, so leave it in place.",
     "<b>Quit Firefox</b> (⌘Q), open Terminal and run this. It asks for your Mac password to add two small files to Firefox.",
     "<b>Open Firefox</b> and press ⌘T."
   ],
   win: [
-    "<b>Unzip it</b> and move the <b>newtab</b> folder with <b>install.ps1</b> inside into your <b>Documents</b> folder. Windows can unzip it as newtab\\newtab, so check you've got the inner one. Firefox loads your page from there, so leave it in place.",
-    "<b>Close Firefox</b>, right-click the Start button, choose <b>Terminal (Admin)</b> and run this.",
+    "<b>Unzip it</b> and move the <b>newtab</b> folder into <b>Documents</b>. Firefox loads your page from there, so leave it in place.",
+    "<b>Close Firefox</b>, right-click the Start button, choose <b>Terminal (Admin)</b> or <b>PowerShell (Admin)</b> and run this.",
     "<b>Open Firefox</b> and press Ctrl+T."
   ]
 };
-const CMD = { mac: "cd ~/Documents/newtab && bash install.sh", win: "cd $HOME\\Documents\\newtab; powershell -ExecutionPolicy Bypass -File .\\install.ps1" };
+// Windows: Documents may live in OneDrive, and Extract All can nest the folder as newtab\newtab
+const CMD = {
+  mac: "cd ~/Documents/newtab && bash install.sh",
+  win: "cd \"$([Environment]::GetFolderPath('MyDocuments'))\\newtab\"; if (Test-Path newtab) { cd newtab }; powershell -ExecutionPolicy Bypass -File .\\install.ps1"
+};
 let howOs = null;
 function renderHow() {
   if (howOs === S.os) return;
   const first = howOs === null; howOs = S.os;
   const how = $("#how");
-  how.innerHTML = HOW[S.os].map((t, i) => `<li>${t}${i === 1 ? `<div class="code"><span>${esc(CMD[S.os])}</span><button type="button" class="btn" data-copy><span class="swap"><span>Copy</span><span>Copied</span></span></button></div>` : ""}</li>`).join("")
-;
+  how.innerHTML = HOW[S.os].map((t, i) => `<li>${t}${i === 1 ? `<div class="code"><span tabindex="0" role="group" aria-label="Install command">${esc(CMD[S.os])}</span><button type="button" class="btn" data-copy><span class="swap"><span>Copy</span><span>Copied</span></span></button></div>` : ""}</li>`).join("");
   if (!first) $$("li", how).forEach((li, i) => anim(li, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: i * 50, easing: OUT, fill: "backwards" }));
 }
 function openSheet() {
   lastFocus = document.activeElement;
+  ex.classList.remove("thanks"); ex.setAttribute("aria-labelledby", "exH");
+  [ex, $("#exReady")].forEach(el => el.getAnimations().forEach(a => a.id === "ex" && a.cancel()));
   sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false");
   if (!exGlow) { exGlow = new Glow($("#exCard")); exGreeter = new Greeter($("#exGreet")); }
-  exGlow.set(S.glow.normal, true); exGlow.energy = 0; exGlow.kick(.8);
+  exGlow.set(S.glow.normal, true); exGlow.energy = still ? 1 : 0; exGlow.kick(.8);
   exGreeter.key = null; exGreeter.show(dayPart(false), S.name.trim(), false);
-  $("#download").classList.remove("done");
-  $("#shareUrl").textContent = shareLink();
-  const tip = $("#tip");
-  tip.hidden = !TIP_URL;
-  tip.classList.remove("lit");
-  $("#tipTitle").textContent = "Enjoying it?";
-  if (TIP_URL) $("#tipLink").href = TIP_URL;
-  renderHow();
+  ex.scrollTop = 0;
   setTimeout(() => $("#download").focus({ preventScroll: true }), 80);
+}
+// the last page: the glow grows into a thank-you with the coffee, beside the install steps
+async function showThanks(downloaded) {
+  if (ex.classList.contains("thanks")) return;
+  const name = S.name.trim(), ready = $("#exReady"), w0 = ex.offsetWidth, h0 = ex.offsetHeight;
+  $("#tipTitle").textContent = downloaded ? (name ? `Thanks, ${name}` : "Thanks for downloading") : "Enjoying newtab?";
+  $("#tipText").hidden = $("#tipLink").hidden = !TIP_URL;
+  if (TIP_URL) $("#tipLink").href = TIP_URL;
+  const out = anim(ready, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(6px)", transform: "translateY(8px)" }], { id: "ex", duration: 220, easing: IN, fill: "forwards" });
+  try { await out.finished; } catch { return; }        // closed and opened again meanwhile
+  out.cancel();
+  if (!sheet.classList.contains("open") || ex.classList.contains("thanks")) return;
+  ex.classList.add("thanks"); ex.setAttribute("aria-labelledby", "tipTitle");
+  renderHow();
+  ex.scrollTop = 0;
+  const w1 = ex.offsetWidth, h1 = ex.offsetHeight;
+  anim(ex, [{ width: w0 + "px", height: h0 + "px" }, { width: w1 + "px", height: h1 + "px" }], { id: "ex", duration: 760, easing: OUT });
+  [...$("#tip").children].forEach((c, i) => anim(c, [{ opacity: 0, transform: "translateY(14px)", filter: "blur(5px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }],
+    { duration: 900, delay: 160 + i * 80, easing: OUT, fill: "backwards" }));
+  [...$("#exSide").children].forEach((c, i) => anim(c, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+    { duration: 800, delay: 260 + i * 60, easing: OUT, fill: "backwards" }));
+  exGlow?.kick(1.2);
+  $("#tipTitle").focus({ preventScroll: true });
+}
+function download() {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(zip(bundleFiles())), download: "newtab.zip" });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function closeSheet() {
   sheet.classList.remove("open"); sheet.setAttribute("aria-hidden", "true");
@@ -838,7 +866,7 @@ function closeSheet() {
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 sheet.addEventListener("keydown", e => {
   if (e.key !== "Tab") return;
-  const f = $$("button, [href], input", sheet).filter(el => !el.disabled && el.offsetParent);
+  const f = $$("button, [href], input, .code > span", sheet).filter(el => !el.disabled && el.offsetParent);
   if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
   else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
 });
@@ -859,22 +887,12 @@ if (EXT) {
   $(".panel-foot .fine").innerHTML = `Saved as you go · <a href="${TIP_URL}" target="_blank" rel="noopener">Buy me a coffee</a>`;
 }
 $("#closeExport").addEventListener("click", closeSheet);
-$("#download").addEventListener("click", () => {
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(zip(bundleFiles())), download: "newtab.zip" });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  $("#download").classList.add("done");
-  exGlow?.kick(1.2);
-  toast("newtab.zip downloaded. Now run the installer");
-  // once they have it, the coffee warms up a little: a thank-you, never a nag
-  if (TIP_URL && !$("#tip").classList.contains("lit")) {
-    $("#tip").classList.add("lit");
-    const t = $("#tipTitle");
-    anim(t, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 200, easing: IN }).finished.then(() => {
-      t.textContent = "Thanks for downloading";
-      anim(t, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 450, easing: OUT });
-    });
-  }
+$("#download").addEventListener("click", () => { download(); showThanks(true); });
+$("#showSteps").addEventListener("click", () => showThanks(false));
+$("#again").addEventListener("click", e => {
+  const b = e.currentTarget;
+  download();
+  b.classList.add("done"); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("done"), 1800);
 });
 document.addEventListener("click", e => {
   const share = e.target.closest("[data-share]");
