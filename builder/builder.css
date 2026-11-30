@@ -432,8 +432,6 @@ body.is-editor .setup { display: none; }
 .stage-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .stage-bar .seg-ctl { width: 280px; }
 .stage-bar .fine { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
-.live { width: 6px; height: 6px; border-radius: 50%; background: #5fd08a; box-shadow: 0 0 0 0 rgba(95, 208, 138, .6); animation: live 2.4s var(--out) infinite; }
-@keyframes live { 0% { box-shadow: 0 0 0 0 rgba(95, 208, 138, .5); } 70%, 100% { box-shadow: 0 0 0 8px rgba(95, 208, 138, 0); } }
 
 .browser {
   --strip: #1d1b19; --bar: #1d1b19; --field: #282522; --tab: #282522; --icon: #a9a49f;
@@ -464,6 +462,10 @@ body.is-editor .setup { display: none; }
   padding: 0 12px; color: #a9a49f; transition: background .7s var(--out), border-radius .7s var(--out);
 }
 .browser.plain .ch-url { border-radius: 6px; }
+/* where the cursor lands when new tabs start in the address bar */
+:is(.browser, .card).addr :is(.ch-url, .cc-url) { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c2) 75%, transparent); }
+:is(.browser, .card).addr :is(.ch-url, .cc-url) > span:last-child::before { content: ""; display: inline-block; width: 1px; height: 1.15em; margin-right: 3px; vertical-align: -.2em; background: var(--fg); animation: addrCaret 1.1s steps(1) infinite; }
+@keyframes addrCaret { 50% { opacity: 0; } }
 .engine { display: inline-flex; align-items: center; gap: 4px; width: 0; overflow: hidden; opacity: 0; transition: width .5s var(--out), opacity .4s; color: #fbfbfe; }
 .engine b { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 10px; background: rgba(255, 255, 255, .12); font-weight: 500; }
 .browser.plain .engine { width: 30px; opacity: 1; }

@@ -296,7 +296,7 @@ function presets(root, getWin, onPick) {
 function toggles(root) {
   const items = [
     ["toolbar", "Restyle the toolbar to match", "Warm charcoal tabs and address bar", "Firefox keeps its usual toolbar"],
-    ["focus", "Start typing straight away", "New tabs put the cursor in your search bar", "New tabs start in the address bar"]
+    ["focus", "Start in the search bar", "New tabs put the cursor in your search bar, ready to type", "New tabs put the cursor in the address bar"]
   ].filter(([k]) => !(EXT && k === "focus"));      // an extension can't take the cursor from the address bar
   root.innerHTML = `<div class="toggles">${items.map(([k, t]) =>
     `<button type="button" class="tg" role="switch" data-k="${k}"><span class="t">${t}<small></small></span><span class="knob" aria-hidden="true"></span></button>`).join("")}</div>`;
@@ -493,6 +493,7 @@ function renderSetup() {
   card.classList.toggle("is-private", priv);
   card.classList.toggle("with-chrome", st >= 4);
   card.classList.toggle("plain", st >= 4 && !S.toolbar);
+  card.classList.toggle("addr", st >= 4 && !EXT && !S.focus);
   $("#extra").classList.toggle("open", st >= 3);
   greeter.show(dayPart(priv), S.name.trim(), st === 2 && !S.name.trim());
   syncMini($("#toks"), S.shortcuts.slice(0, 3).map(s => s.key), "mtok");
@@ -644,12 +645,13 @@ function renderEditor() {
   paintRoot(colors);
   $("#browser").classList.toggle("plain", !S.toolbar);
   $("#browser").classList.toggle("priv", win === "private");
+  $("#browser").classList.toggle("addr", !EXT && !S.focus);
   const vals = {
     glow: `${presetName("normal")} · ${presetName("private")}`,
     greet: S.name.trim() || "No name",
     keys: S.shortcuts.length ? S.shortcuts.map(s => s.key).join(" ") : "None",
     links: S.links.length ? String(S.links.length) : "None",
-    firefox: S.toolbar ? "Matched" : "Firefox default"
+    firefox: (S.toolbar ? "Matched" : "Default") + (EXT ? "" : S.focus ? " · Search bar" : " · Address bar")
   };
   $$("[data-val]").forEach(v => {
     const t = vals[v.dataset.val];
@@ -835,7 +837,7 @@ function openSheet() {
 function showPeek() {
   const peek = $("#peek"), hint = $("#peekSearch");
   if (!peekGlow) { peekGlow = new Glow(peek); peekGreeter = new Greeter($("#peekGreet")); }
-  peek.classList.toggle("plain", !S.toolbar);
+  peek.classList.toggle("plain", !S.toolbar); peek.classList.toggle("addr", !EXT && !S.focus);
   peekGlow.set(S.glow.normal, true); peekGlow.energy = still ? 1 : 0; peekGlow.kick(1.2);
   peekGreeter.key = null; peekGreeter.show(dayPart(false), S.name.trim(), false);
   $("#peekToks").innerHTML = S.shortcuts.slice(0, 3).map(s => `<span class="mtok">${esc(s.key)}</span>`).join("");
@@ -864,7 +866,8 @@ async function showThanks(downloaded) {
   $("#tipText").hidden = $("#tipLink").hidden = !TIP_URL;
   if (TIP_URL) $("#tipLink").href = TIP_URL;
   const out = anim(ready, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(6px)", transform: "translateY(8px)" }], { id: "ex", duration: 220, easing: IN, fill: "forwards" });
-  try { await out.finished; } catch { return; }        // closed and opened again meanwhile
+  // closed and opened again meanwhile; and a hidden window pauses animations, so never wait on one for long
+  try { await Promise.race([out.finished, new Promise(r => setTimeout(r, 400))]); } catch { return; }
   out.cancel();
   if (!sheet.classList.contains("open") || ex.classList.contains("thanks")) return;
   ex.classList.add("thanks"); ex.setAttribute("aria-labelledby", "tipTitle");
